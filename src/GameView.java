@@ -239,6 +239,23 @@ public class GameView extends GameCanvas implements Runnable {
          * This prevents phones that map 2/4/6/8 to directions from
          * accidentally using them as movement controls.
          */
+        if (k == '8') {
+            if (d) sound.toggle();
+            return;
+        }
+
+        if (paused && (k == '2' || k == '4' || k == '6')) {
+            return;
+        }
+
+        if (k == '5') {
+            if (d) {
+                mapOpen = !mapOpen;
+                if (paused) paused = false;
+            }
+            return;
+        }
+
         if (!paused) {
             if (k == '2') {
                 if (d && inVehicle) useServiceStation();
@@ -253,14 +270,6 @@ public class GameView extends GameCanvas implements Runnable {
             if (k == '6') {
                 if (d && !inVehicle) fireWeapon();
                 else if (d) say("Exit vehicle to shoot");
-                return;
-            }
-            if (k == '8') {
-                if (d) sound.toggle();
-                return;
-            }
-            if (k == '5') {
-                if (d) mapOpen = !mapOpen;
                 return;
             }
             if (k == '7') {
