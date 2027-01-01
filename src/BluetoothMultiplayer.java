@@ -28,13 +28,13 @@ public class BluetoothMultiplayer implements Runnable, DiscoveryListener {
     private volatile boolean running;
     private Thread worker;
     private DiscoveryAgent agent;
-    private StreamConnectionNotifier notifier;
-    private StreamConnection connection;
+    private volatile StreamConnectionNotifier notifier;
+    private volatile StreamConnection connection;
     private String serviceUrl;
     private boolean inquiryFinished;
 
-    private float localX, localZ, localHeading, localSpeed;
-    private boolean localVehicle = true;
+    private volatile float localX, localZ, localHeading, localSpeed;
+    private volatile boolean localVehicle = true;
 
     private volatile float remoteX, remoteZ, remoteHeading, remoteSpeed;
     private volatile boolean remoteVehicle = true;
