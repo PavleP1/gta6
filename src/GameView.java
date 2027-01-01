@@ -47,6 +47,9 @@ public class GameView extends GameCanvas implements Runnable {
     private CombatSystem combat;
     private WeaponPickup pickups;
     private PlayerStats stats;
+    private BluetoothMultiplayer bluetooth;
+    private RemotePlayerView remoteView;
+    private int bluetoothRole;
 
     private Mesh marker;
 
@@ -64,8 +67,13 @@ public class GameView extends GameCanvas implements Runnable {
     private String msg = "";
 
     public GameView(RallyMIDlet m) {
+        this(m, BluetoothMultiplayer.OFF);
+    }
+
+    public GameView(RallyMIDlet m, int role) {
         super(false);
         midlet = m;
+        bluetoothRole = role;
         setFullScreenMode(true);
         init();
     }
@@ -88,7 +96,7 @@ public class GameView extends GameCanvas implements Runnable {
             65f,
             (float)getWidth() / height,
             2.5f,
-            135f
+            190f
         );
 
         scene.addChild(cam);
@@ -114,6 +122,16 @@ public class GameView extends GameCanvas implements Runnable {
         combat = new CombatSystem(inventory, weapons);
         pickups = new WeaponPickup(scene);
         stats = new PlayerStats();
+
+        if (bluetoothRole != BluetoothMultiplayer.OFF) {
+            bluetooth = new BluetoothMultiplayer();
+            remoteView = new RemotePlayerView(scene);
+            if (bluetoothRole == BluetoothMultiplayer.HOST) {
+                bluetooth.startHost();
+            } else {
+                bluetooth.startVisitor();
+            }
+        }
 
         MeshBuilder mb = new MeshBuilder(40, 0.1f);
         mb.box(-1f, 0f, -1f,
@@ -197,6 +215,7 @@ public class GameView extends GameCanvas implements Runnable {
     public void stop() {
         run = false;
         sound.closeAll();
+        if (bluetooth != null) bluetooth.close();
     }
 
     protected void hideNotify() {
@@ -213,8 +232,48 @@ public class GameView extends GameCanvas implements Runnable {
     }
 
     private void key(int k, boolean d) {
-        int ga = 0;
+        if (k >= 'A' && k <= 'Z') k += 32;
 
+        /*
+         * Nokia T9 action keys are handled before getGameAction().
+         * This prevents phones that map 2/4/6/8 to directions from
+         * accidentally using them as movement controls.
+         */
+        if (!paused) {
+            if (k == '2') {
+                if (d && inVehicle) useServiceStation();
+                else if (d) say("Enter vehicle to refuel");
+                return;
+            }
+            if (k == '4') {
+                if (d && !inVehicle) reloadWeapon();
+                else if (d) say("Exit vehicle to reload");
+                return;
+            }
+            if (k == '6') {
+                if (d && !inVehicle) fireWeapon();
+                else if (d) say("Exit vehicle to shoot");
+                return;
+            }
+            if (k == '8') {
+                if (d) sound.toggle();
+                return;
+            }
+            if (k == '5') {
+                if (d) mapOpen = !mapOpen;
+                return;
+            }
+            if (k == '7') {
+                if (d) camMode = (camMode + 1) % 4;
+                return;
+            }
+            if (k == '9') {
+                if (d) toggleVehicle();
+                return;
+            }
+        }
+
+        int ga = 0;
         try {
             ga = getGameAction(k);
         } catch (Exception e) {
@@ -222,40 +281,32 @@ public class GameView extends GameCanvas implements Runnable {
 
         if (paused) {
             if (!d) return;
-
-            if (k >= 'A' && k <= 'Z') {
-                k += 32;
-            }
-
             if (k == 'p' || k == 27) {
                 paused = false;
                 return;
             }
 
-            if (ga == UP || k == 'w' || k == '2') {
-                pauseSelection =
-                    (pauseSelection + 3) % 4;
-
-            } else if (ga == DOWN || k == 's' || k == '8') {
-                pauseSelection =
-                    (pauseSelection + 1) % 4;
-
-            } else if (ga == FIRE || k == '5' || k == ' ') {
+            if (ga == UP || k == 'w') {
+                pauseSelection = (pauseSelection + 3) % 4;
+            } else if (ga == DOWN || k == 's') {
+                pauseSelection = (pauseSelection + 1) % 4;
+            } else if (ga == FIRE || k == ' ') {
                 if (pauseSelection == 0) {
                     paused = false;
-
                 } else if (pauseSelection == 1) {
                     sound.toggle();
-
                 } else if (pauseSelection == 2) {
                     mapOpen = !mapOpen;
                     paused = false;
-
                 } else if (pauseSelection == 3) {
                     midlet.showMenu();
                 }
+            } else if (k == '5') {
+                if (pauseSelection == 0) paused = false;
+                else if (pauseSelection == 1) sound.toggle();
+                else if (pauseSelection == 2) { mapOpen = !mapOpen; paused = false; }
+                else if (pauseSelection == 3) midlet.showMenu();
             }
-
             return;
         }
 
@@ -265,107 +316,60 @@ public class GameView extends GameCanvas implements Runnable {
         else if (ga == RIGHT) kRight = d;
         else if (ga == FIRE) kHb = d;
 
-        if (k >= 'A' && k <= 'Z') {
-            k += 32;
-        }
-
         switch (k) {
-            case 'w':
-                kUp = d;
-                break;
-
-            case 's':
-                kDown = d;
-                break;
-
-            case 'a':
-                kLeft = d;
-                break;
-
-            case 'd':
-                kRight = d;
-                break;
-
-            case ' ':
-                kHb = d;
-                break;
-
+            case 'w': kUp = d; break;
+            case 's': kDown = d; break;
+            case 'a': kLeft = d; break;
+            case 'd': kRight = d; break;
+            case ' ': kHb = d; break;
             case 'c':
-                if (d) camMode = (camMode + 1) % 3;
+                if (d) camMode = (camMode + 1) % 4;
                 break;
-
             case 'r':
                 if (d) respawn();
                 break;
-
             case 'p':
                 if (d) openPauseMenu();
                 break;
-
             case 'm':
                 if (d) sound.toggle();
                 break;
-
             case 'n':
                 if (d) mapOpen = !mapOpen;
                 break;
-
             case 'v':
                 if (d) {
-                    navigation.setWaypoint(
-                        MX[mi], MZ[mi]
-                    );
+                    navigation.setWaypoint(MX[mi], MZ[mi]);
                     say("Waypoint set");
                 }
                 break;
-
             case 'b':
                 if (d) {
                     navigation.clearWaypoint();
                     say("Waypoint cleared");
                 }
                 break;
-
             case 'f':
-                if (d && inVehicle) {
-                    useServiceStation();
-                }
+                if (d && inVehicle) useServiceStation();
                 break;
-
             case 'e':
                 if (d) toggleVehicle();
                 break;
-
             case 'j':
                 if (d && !inVehicle) fireWeapon();
                 break;
-
             case 'k':
                 if (d && !inVehicle) reloadWeapon();
                 break;
-
             case '1':
-                if (d && !inVehicle) selectWeapon(
-                    WeaponInventory.PISTOL
-                );
+                if (d && !inVehicle) selectWeapon(WeaponInventory.PISTOL);
                 break;
-
-            case '2':
-                if (d && !inVehicle) selectWeapon(
-                    WeaponInventory.SHOTGUN
-                );
-                break;
-
             case '3':
-                if (d && !inVehicle) selectWeapon(
-                    WeaponInventory.SMG
-                );
+                if (d && !inVehicle) selectWeapon(WeaponInventory.SMG);
                 break;
-
             case 'q':
                 if (d) midlet.quit();
                 break;
-
             default:
                 if (k == -7 && d) midlet.quit();
         }
@@ -572,7 +576,7 @@ public class GameView extends GameCanvas implements Runnable {
         float px = activeX();
         float pz = activeZ();
 
-        map.update(px, pz);
+        map.update(px, pz, activeHeading());
 
         pedestrians.update(dt, px, pz);
 
@@ -594,6 +598,12 @@ public class GameView extends GameCanvas implements Runnable {
 
         if (msgT > 0f) {
             msgT -= dt;
+        }
+
+        if (bluetooth != null) {
+            bluetooth.setLocalState(px, pz, activeHeading(),
+                    activeSpeed(), inVehicle);
+            if (remoteView != null) remoteView.update(bluetooth);
         }
 
         updateCamera(dt);
@@ -706,7 +716,8 @@ public class GameView extends GameCanvas implements Runnable {
         float cx, cy, cz, pitch;
 
         if (!inVehicle) {
-            float dist = camMode == 0 ? 5f : 8f;
+            float dist = camMode == 0 ? 5f :
+                         (camMode == 3 ? 12f : 8f);
 
             if (camMode == 2) {
                 cx = player.getX() +
@@ -725,8 +736,10 @@ public class GameView extends GameCanvas implements Runnable {
                 cz = player.getZ() -
                     (float)Math.cos(camH) * dist;
 
-                cy = camMode == 0 ? 2.8f : 4.2f;
-                pitch = camMode == 0 ? 9f : 14f;
+                cy = camMode == 0 ? 2.8f :
+                     (camMode == 3 ? 6.0f : 4.2f);
+                pitch = camMode == 0 ? 9f :
+                        (camMode == 3 ? 18f : 14f);
             }
 
             car.mesh.setRenderingEnable(false);
@@ -745,7 +758,8 @@ public class GameView extends GameCanvas implements Runnable {
                 pitch = 2f;
 
             } else {
-                float dist = camMode == 0 ? 7f : 11f;
+                float dist = camMode == 0 ? 7f :
+                             (camMode == 3 ? 16f : 11f);
 
                 cx = car.x -
                     (float)Math.sin(camH) * dist;
@@ -753,8 +767,10 @@ public class GameView extends GameCanvas implements Runnable {
                 cz = car.z -
                     (float)Math.cos(camH) * dist;
 
-                cy = camMode == 0 ? 3.0f : 4.8f;
-                pitch = camMode == 0 ? 10f : 15f;
+                cy = camMode == 0 ? 3.0f :
+                     (camMode == 3 ? 7.0f : 4.8f);
+                pitch = camMode == 0 ? 10f :
+                        (camMode == 3 ? 20f : 15f);
             }
 
             car.mesh.setRenderingEnable(camMode != 2);
@@ -904,6 +920,12 @@ public class GameView extends GameCanvas implements Runnable {
                     Graphics.BOTTOM | Graphics.HCENTER
                 );
             }
+        }
+
+        if (bluetooth != null) {
+            g.setColor(bluetooth.isConnected() ? 0x40E080 : 0xFFD21F);
+            g.drawString(bluetooth.getStatusText(), w / 2, 20,
+                    Graphics.TOP | Graphics.HCENTER);
         }
 
         if (traffic.wanted > 0) {
