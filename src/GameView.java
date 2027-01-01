@@ -603,7 +603,7 @@ public class GameView extends GameCanvas implements Runnable {
         if (bluetooth != null) {
             bluetooth.setLocalState(px, pz, activeHeading(),
                     activeSpeed(), inVehicle);
-            if (remoteView != null) remoteView.update(bluetooth);
+            if (remoteView != null) remoteView.update(bluetooth, dt);
         }
 
         updateCamera(dt);
