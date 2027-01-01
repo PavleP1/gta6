@@ -3,7 +3,8 @@ import javax.microedition.m3g.*;
 
 /** Lane-following traffic on the road grid + free-chase police with a 3-level wanted system. */
 public class Traffic {
-    public static final int N = 6, MAXC = 3;
+    // Keep four ambient cars on the E72; police slots remain independent.
+    public static final int N = 4, MAXC = 3;
     private static final float LANE = 3.5f;
     private static final int S = World3D.S;
     private static final int[] COLORS = {0xC03030, 0xE0C030, 0x30A050, 0xD0D0D0, 0x6060C0, 0xE07020};

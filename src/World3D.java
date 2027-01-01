@@ -20,6 +20,7 @@ public class World3D {
 
     private Group root;
     public Cell[] cells = new Cell[9];
+    private Cell[] spareCells = new Cell[9];
     private int ci = 99999, cj = 99999;
     public float nx, nz;
 
@@ -81,7 +82,12 @@ public class World3D {
             ci = i;
             cj = j;
 
-            Cell[] next = new Cell[9];
+            // Reuse the two 3x3 arrays. Allocating a new array every
+            // cell crossing creates avoidable garbage on CLDC devices.
+            Cell[] oldCells = cells;
+            Cell[] next = spareCells;
+            for (int n = 0; n < 9; n++) next[n] = null;
+
             for (int a = -1; a <= 1; a++) {
                 for (int b = -1; b <= 1; b++) {
                     int ni = i + a;
@@ -89,7 +95,7 @@ public class World3D {
                     int slot = (a + 1) * 3 + (b + 1);
 
                     for (int k = 0; k < 9; k++) {
-                        Cell old = cells[k];
+                        Cell old = oldCells[k];
                         if (old != null && old.i == ni && old.j == nj) {
                             next[slot] = old;
                             break;
@@ -99,7 +105,7 @@ public class World3D {
             }
 
             for (int k = 0; k < 9; k++) {
-                Cell old = cells[k];
+                Cell old = oldCells[k];
                 if (old == null) continue;
 
                 boolean keep = false;
@@ -112,6 +118,7 @@ public class World3D {
                 if (!keep) root.removeChild(old.mesh);
             }
             cells = next;
+            spareCells = oldCells;
         }
 
         // Build the most useful missing cell first: current cell,
@@ -274,7 +281,9 @@ public class World3D {
 
         boolean city = isCity(i, j);
 
-        MeshBuilder mb = new MeshBuilder(1300, 0.02f);
+        // Worst-case cell geometry is below 280 vertices. Keep a small
+        // safety margin instead of allocating 1300 vertices per cell.
+        MeshBuilder mb = new MeshBuilder(320, 0.02f);
 
         float ox = i * S;
         float oz = j * S;
