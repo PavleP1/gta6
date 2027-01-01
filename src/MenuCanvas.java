@@ -4,6 +4,7 @@ public class MenuCanvas extends Canvas {
     private RallyMIDlet midlet;
     private int selected;
     private int screen;
+    private int multiplayerChoice;
 
     private static final int MENU = 0;
     private static final int CONTROLS = 1;
@@ -122,19 +123,19 @@ public class MenuCanvas extends Canvas {
         int y = h / 2 - 36;
         int gap = 16;
 
-        g.drawString("2 / W - ACCELERATE", w / 2, y,
+        g.drawString("JOYSTICK / WASD - MOVE", w / 2, y,
                 Graphics.TOP | Graphics.HCENTER);
-        g.drawString("8 / S - BRAKE / REVERSE", w / 2, y + gap,
+        g.drawString("2 - REFUEL / SERVICE", w / 2, y + gap,
                 Graphics.TOP | Graphics.HCENTER);
-        g.drawString("4 / A - STEER LEFT", w / 2, y + gap * 2,
+        g.drawString("4 - RELOAD   6 - SHOOT", w / 2, y + gap * 2,
                 Graphics.TOP | Graphics.HCENTER);
-        g.drawString("6 / D - STEER RIGHT", w / 2, y + gap * 3,
+        g.drawString("8 - MUSIC   5 - MAP", w / 2, y + gap * 3,
                 Graphics.TOP | Graphics.HCENTER);
-        g.drawString("FIRE / SPACE - HANDBRAKE", w / 2, y + gap * 4,
+        g.drawString("7 / C - CAMERA", w / 2, y + gap * 4,
                 Graphics.TOP | Graphics.HCENTER);
-        g.drawString("C - CHANGE CAMERA", w / 2, y + gap * 5,
+        g.drawString("9 / E - ENTER / EXIT CAR", w / 2, y + gap * 5,
                 Graphics.TOP | Graphics.HCENTER);
-        g.drawString("P - PAUSE   M - SOUND", w / 2, y + gap * 6,
+        g.drawString("FIRE - HANDBRAKE   P - PAUSE", w / 2, y + gap * 6,
                 Graphics.TOP | Graphics.HCENTER);
 
         g.setColor(GOLD);
@@ -144,33 +145,65 @@ public class MenuCanvas extends Canvas {
 
     private void drawMultiplayer(Graphics g, int w, int h) {
         int centerY = h / 2;
+        String[] choices = { "HOST GAME", "JOIN GAME", "BACK" };
 
         g.setColor(GOLD);
-        g.drawString("LOCAL MULTIPLAYER", w / 2, centerY - 43,
+        g.drawString("BLUETOOTH MULTIPLAYER", w / 2, centerY - 55,
                 Graphics.TOP | Graphics.HCENTER);
 
-        g.setColor(WHITE);
-        g.drawString("COMING SOON", w / 2, centerY - 12,
-                Graphics.TOP | Graphics.HCENTER);
+        for (int i = 0; i < choices.length; i++) {
+            int y = centerY - 18 + i * 29;
+            if (i == multiplayerChoice) {
+                g.setColor(GOLD);
+                g.fillRect(w / 2 - 82, y - 2, 164, 23);
+                g.setColor(BG);
+            } else {
+                g.setColor(WHITE);
+            }
+            g.drawString(choices[i], w / 2, y,
+                    Graphics.TOP | Graphics.HCENTER);
+        }
 
         g.setColor(MUTED);
-        g.drawString("LOCAL CONNECTION ONLY", w / 2, centerY + 13,
+        g.drawString("HOST WAITS; VISITOR DISCOVERS HOST",
+                w / 2, centerY + 80,
                 Graphics.TOP | Graphics.HCENTER);
-        g.drawString("DEVICE LINK TESTING", w / 2, centerY + 31,
-                Graphics.TOP | Graphics.HCENTER);
-        g.drawString("NO ONLINE SERVERS", w / 2, centerY + 49,
-                Graphics.TOP | Graphics.HCENTER);
-
         g.setColor(GOLD);
-        g.drawString("0 / LEFT - BACK", w / 2, h - 25,
+        g.drawString("UP/DOWN - SELECT   FIRE - CONFIRM",
+                w / 2, h - 25,
                 Graphics.BOTTOM | Graphics.HCENTER);
     }
 
     protected void keyPressed(int keyCode) {
         int action = getGameAction(keyCode);
 
-        if (screen == CONTROLS || screen == MULTIPLAYER) {
+        if (screen == CONTROLS) {
             if (keyCode == '0' || action == FIRE || action == LEFT) {
+                screen = MENU;
+                repaint();
+            }
+            return;
+        }
+
+        if (screen == MULTIPLAYER) {
+            if (action == UP || keyCode == '2') {
+                multiplayerChoice--;
+                if (multiplayerChoice < 0) multiplayerChoice = 2;
+                repaint();
+            } else if (action == DOWN || keyCode == '8') {
+                multiplayerChoice++;
+                if (multiplayerChoice > 2) multiplayerChoice = 0;
+                repaint();
+            } else if (action == FIRE || keyCode == '5') {
+                if (multiplayerChoice == 0) {
+                    midlet.hostGame();
+                } else if (multiplayerChoice == 1) {
+                    midlet.joinGame();
+                } else {
+                    screen = MENU;
+                    repaint();
+                }
+            } else if (keyCode == '0' || action == LEFT) {
                 screen = MENU;
                 repaint();
             }
@@ -181,15 +214,12 @@ public class MenuCanvas extends Canvas {
             selected--;
             if (selected < 0) selected = ITEMS.length - 1;
             repaint();
-
         } else if (action == DOWN || keyCode == '8') {
             selected++;
             if (selected >= ITEMS.length) selected = 0;
             repaint();
-
         } else if (action == FIRE || keyCode == '5') {
             choose();
-
         } else if (keyCode == '0' || action == LEFT) {
             screen = CONTROLS;
             repaint();
@@ -210,6 +240,7 @@ public class MenuCanvas extends Canvas {
             repaint();
 
         } else if (selected == 3) {
+            multiplayerChoice = 0;
             screen = MULTIPLAYER;
             repaint();
 

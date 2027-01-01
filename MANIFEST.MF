@@ -1,6 +1,8 @@
 MIDlet-1: RallyCity, , RallyMIDlet
 MIDlet-Name: RallyCity
 MIDlet-Vendor: You
-MIDlet-Version: 0.1.0
+MIDlet-Version: 0.2.0
 MicroEdition-Configuration: CLDC-1.1
 MicroEdition-Profile: MIDP-2.1
+MIDlet-Permissions: javax.microedition.io.Connector.bluetooth.client,
+ javax.microedition.io.Connector.bluetooth.server

@@ -29,9 +29,21 @@ public class RallyMIDlet extends MIDlet {
     }
 
     public void newGame() {
+        startGame(BluetoothMultiplayer.OFF);
+    }
+
+    public void hostGame() {
+        startGame(BluetoothMultiplayer.HOST);
+    }
+
+    public void joinGame() {
+        startGame(BluetoothMultiplayer.VISITOR);
+    }
+
+    private void startGame(int bluetoothRole) {
         if (gv != null) gv.stop();
 
-        gv = new GameView(this);
+        gv = new GameView(this, bluetoothRole);
         display.setCurrent(gv);
         gv.start();
     }

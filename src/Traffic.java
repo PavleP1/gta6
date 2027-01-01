@@ -79,7 +79,7 @@ public class Traffic {
         int a = rnd.nextFloat() < 0.5f ? 0 : 1;
         float side = rnd.nextFloat() < 0.5f ? -1f : 1f;
         float along = (a == 0 ? car.z : car.x) + side * (70f + rnd.nextFloat() * 40f);
-        float perp = (a == 0 ? car.x : car.z) + (rnd.nextFloat() - 0.5f) * 160f;
+        float perp = (a == 0 ? car.x : car.z) + (rnd.nextFloat() - 0.5f) * 135f;
         int ln = (int) Math.floor(perp / S + 0.5f);
         int cell = World3D.fl(along);
         if (!exists(a, ln, cell)) return;
@@ -142,19 +142,20 @@ public class Traffic {
             }
             if (!cact[c]) {
                 float ang = rnd.nextFloat() * 2f * Car.PI;
-                cx[c] = car.x + (float) Math.sin(ang) * 110f; cz[c] = car.z + (float) Math.cos(ang) * 110f;
+                cx[c] = car.x + (float) Math.sin(ang) * 160f; cz[c] = car.z + (float) Math.cos(ang) * 110f;
                 ch[c] = ang + Car.PI; cs[c] = 0f; cact[c] = true; cm[c].setRenderingEnable(true);
             }
             float dx = car.x - cx[c], dz = car.z - cz[c];
             float dist = (float) Math.sqrt(dx * dx + dz * dz);
             if (dist < minD) minD = dist;
             float da = Car.norm(Car.atan2(dx, dz) - ch[c]);
-            float mt = 2.4f * dt * Math.max(0.3f, Math.min(1f, cs[c] / 6f));
+            float mt = 1.65f * dt * Math.max(0.25f, Math.min(1f, cs[c] / 7f));
             if (da > mt) da = mt; else if (da < -mt) da = -mt;
             ch[c] += da;
-            float tgt = Math.min(31f, 8f + car.speed() + dist * 0.05f);
-            if (dist < 6f) tgt = car.speed() * 0.8f;
-            cs[c] += (tgt - cs[c]) * Math.min(1f, dt * 1.2f);
+            float tgt = Math.min(22f,
+                    6f + car.speed() * 0.65f + dist * 0.025f);
+            if (dist < 6f) tgt = car.speed() * 0.65f;
+            cs[c] += (tgt - cs[c]) * Math.min(1f, dt * 0.85f);
             cx[c] += (float) Math.sin(ch[c]) * cs[c] * dt;
             cz[c] += (float) Math.cos(ch[c]) * cs[c] * dt;
             pp[0] = cx[c]; pp[1] = cz[c];
@@ -167,8 +168,8 @@ public class Traffic {
             }
         }
         if (wanted > 0) {
-            if (minD > 90f) evade += dt; else evade = 0f;
-            if (evade > 8f) { wanted = 0; evade = 0f; }
+            if (minD > 150f) evade += dt; else evade = 0f;
+            if (evade > 12f) { wanted = 0; evade = 0f; }
             if (minD < 9f && car.speed() < 4f) bust += dt; else bust = Math.max(0f, bust - dt);
             if (bust > 2.5f) { busted = true; bust = 0f; wanted = 0; }
         }

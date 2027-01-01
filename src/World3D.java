@@ -61,57 +61,104 @@ public class World3D {
         return city ? 2 : 3;
     }
 
+    /**
+     * Maintains a 3x3 cache around the player. New cells are built
+     * one per update instead of creating all three entering cells in
+     * one frame. Cells behind the view are hidden, not destroyed, so
+     * turning around reveals cached geometry immediately.
+     */
     public void update(float px, float pz) {
+        update(px, pz, 0f);
+    }
+
+    public void update(float px, float pz, float heading) {
         int i = fl(px);
         int j = fl(pz);
+        float fx = (float)Math.sin(heading);
+        float fz = (float)Math.cos(heading);
 
-        if (i == ci && j == cj) return;
+        if (i != ci || j != cj) {
+            ci = i;
+            cj = j;
 
-        ci = i;
-        cj = j;
+            Cell[] next = new Cell[9];
+            for (int a = -1; a <= 1; a++) {
+                for (int b = -1; b <= 1; b++) {
+                    int ni = i + a;
+                    int nj = j + b;
+                    int slot = (a + 1) * 3 + (b + 1);
 
-        Cell[] nc = new Cell[9];
+                    for (int k = 0; k < 9; k++) {
+                        Cell old = cells[k];
+                        if (old != null && old.i == ni && old.j == nj) {
+                            next[slot] = old;
+                            break;
+                        }
+                    }
+                }
+            }
 
-        for (int a = -1; a <= 1; a++) {
-            for (int b = -1; b <= 1; b++) {
-                Cell f = null;
+            for (int k = 0; k < 9; k++) {
+                Cell old = cells[k];
+                if (old == null) continue;
 
-                for (int k = 0; k < 9; k++) {
-                    if (cells[k] != null &&
-                        cells[k].i == i + a &&
-                        cells[k].j == j + b) {
-                        f = cells[k];
+                boolean keep = false;
+                for (int n = 0; n < 9; n++) {
+                    if (next[n] == old) {
+                        keep = true;
                         break;
                     }
                 }
+                if (!keep) root.removeChild(old.mesh);
+            }
+            cells = next;
+        }
 
-                if (f == null) {
-                    f = build(i + a, j + b);
-                    root.addChild(f.mesh);
+        // Build the most useful missing cell first: current cell,
+        // then cells in front of the player's travel direction.
+        int bestSlot = -1;
+        float bestScore = -999999f;
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= 1; b++) {
+                int slot = (a + 1) * 3 + (b + 1);
+                if (cells[slot] != null) continue;
+
+                float dx = (i + a + 0.5f) * S - px;
+                float dz = (j + b + 0.5f) * S - pz;
+                float dist = (float)Math.sqrt(dx * dx + dz * dz);
+                float score = (dx * fx + dz * fz) * 2f - dist;
+
+                if (a == 0 && b == 0) score += 10000f;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestSlot = slot;
                 }
-
-                nc[(a + 1) * 3 + (b + 1)] = f;
             }
         }
 
+        if (bestSlot >= 0) {
+            int a = bestSlot / 3 - 1;
+            int b = bestSlot % 3 - 1;
+            Cell fresh = build(i + a, j + b);
+            cells[bestSlot] = fresh;
+            root.addChild(fresh.mesh);
+        }
+
+        // Culling affects rendering only. The 3x3 cache remains
+        // available to collision and can be shown immediately on turns.
         for (int k = 0; k < 9; k++) {
-            Cell o = cells[k];
+            Cell cell = cells[k];
+            if (cell == null) continue;
 
-            if (o == null) continue;
+            float dx = (cell.i + 0.5f) * S - px;
+            float dz = (cell.j + 0.5f) * S - pz;
+            float dist2 = dx * dx + dz * dz;
+            float dot = dx * fx + dz * fz;
 
-            boolean keep = false;
-
-            for (int m = 0; m < 9; m++) {
-                if (nc[m] == o) {
-                    keep = true;
-                    break;
-                }
-            }
-
-            if (!keep) root.removeChild(o.mesh);
+            boolean near = dist2 < (S * 0.95f) * (S * 0.95f);
+            boolean ahead = dot > -S * 0.15f;
+            cell.mesh.setRenderingEnable(near || ahead);
         }
-
-        cells = nc;
     }
 
     /**

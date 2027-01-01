@@ -1,4 +1,3 @@
-
 name: Build RallyCity
 
 on:
@@ -25,6 +24,7 @@ jobs:
       - name: Build compile-only API stubs (no SDK jars needed)
         run: |
           python3 tools/make_stubs.py
+          python3 tools/make_bluetooth_stubs.py
           mkdir -p build/stubs
           javac -nowarn -d build/stubs $(find build/stubsrc -name '*.java')
           cd build/stubs && jar cf ../stubs.jar . && cd ../..
