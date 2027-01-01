@@ -77,6 +77,7 @@ public class BluetoothMultiplayer implements Runnable, DiscoveryListener {
                 notifier = (StreamConnectionNotifier)Connector.open(
                     "btspp://localhost:" + SERVICE_UUID +
                     ";name=RallyCity;authenticate=false;encrypt=false");
+                if (!running) return;
                 state = WAITING;
                 connection = notifier.acceptAndOpen();
             } else {
