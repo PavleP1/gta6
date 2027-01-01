@@ -123,16 +123,6 @@ public class GameView extends GameCanvas implements Runnable {
         pickups = new WeaponPickup(scene);
         stats = new PlayerStats();
 
-        if (bluetoothRole != BluetoothMultiplayer.OFF) {
-            bluetooth = new BluetoothMultiplayer();
-            remoteView = new RemotePlayerView(scene);
-            if (bluetoothRole == BluetoothMultiplayer.HOST) {
-                bluetooth.startHost();
-            } else {
-                bluetooth.startVisitor();
-            }
-        }
-
         MeshBuilder mb = new MeshBuilder(40, 0.1f);
         mb.box(-1f, 0f, -1f,
                1f, 40f, 1f, 0xFFD21F);
@@ -143,6 +133,18 @@ public class GameView extends GameCanvas implements Runnable {
         respawn();
         createPickups();
         startMission();
+
+        if (bluetoothRole != BluetoothMultiplayer.OFF) {
+            bluetooth = new BluetoothMultiplayer();
+            remoteView = new RemotePlayerView(scene);
+            bluetooth.setLocalState(activeX(), activeZ(),
+                    activeHeading(), activeSpeed(), inVehicle);
+            if (bluetoothRole == BluetoothMultiplayer.HOST) {
+                bluetooth.startHost();
+            } else {
+                bluetooth.startVisitor();
+            }
+        }
     }
 
     private void createPickups() {
