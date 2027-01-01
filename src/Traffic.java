@@ -79,7 +79,7 @@ public class Traffic {
         int a = rnd.nextFloat() < 0.5f ? 0 : 1;
         float side = rnd.nextFloat() < 0.5f ? -1f : 1f;
         float along = (a == 0 ? car.z : car.x) + side * (70f + rnd.nextFloat() * 40f);
-        float perp = (a == 0 ? car.x : car.z) + (rnd.nextFloat() - 0.5f) * 160f;
+        float perp = (a == 0 ? car.x : car.z) + (rnd.nextFloat() - 0.5f) * 135f;
         int ln = (int) Math.floor(perp / S + 0.5f);
         int cell = World3D.fl(along);
         if (!exists(a, ln, cell)) return;
